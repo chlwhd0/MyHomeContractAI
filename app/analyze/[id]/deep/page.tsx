@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Checks, ClauseCard, Intro, Summary } from "../../../../components/Explain";
 import { Shell } from "../../../../components/Shell";
 import { useAiExplanation } from "../../../../components/useAiExplanation";
+import { AiProgress } from "../../../../components/AiProgress";
 import { useContract } from "../../../../components/useContract";
 import { useChanges } from "../../../../components/Changes";
 import { keep, today, update, useApp } from "../../../../lib/app-state";
@@ -101,9 +102,7 @@ export default function Deep() {
       <Summary fields={fields} />
       {loading ? (
         <>
-          <p className="note" role="status">
-            AI가 심층 해설을 만들고 있어요. 1분 가까이 걸릴 수 있어요.
-          </p>
+          <AiProgress title="AI가 심층 해설을 만들고 있어요" usual={20} />
           {[0, 1, 2].map((n) => (
             <div className="skeleton" key={n} aria-hidden="true" />
           ))}
