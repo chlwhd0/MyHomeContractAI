@@ -3,12 +3,19 @@ import { formatDate, formatDeposit, type Fields } from "../lib/fields";
 import { Icon } from "./Icon";
 
 export function BasisLinks({ items }: { items: Basis[] }) {
-  return items.map((b) => (
-    <a className="basis" key={b.label} href={b.url} target="_blank" rel="noreferrer">
-      <span>근거: {b.label}</span>
-      <Icon name="link" size={14} />
-    </a>
-  ));
+  if (!items.length) return null;
+  return (
+    <ul className="basis-list">
+      {items.map((b) => (
+        <li key={b.label}>
+          <a className="basis" href={b.url} target="_blank" rel="noreferrer">
+            <span>근거: {b.label}</span>
+            <Icon name="link" size={14} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function Intro({ kind, ai }: { kind: string; ai?: boolean }) {
@@ -34,10 +41,11 @@ export function Summary({ fields }: { fields: Fields }) {
       <h2>내가 확인한 계약 내용</h2>
       <div className="card summary">
         <p className="kind">{fields.contract_type}</p>
-        <p className="big">
-          <span>보증금</span> {formatDeposit(fields.deposit!)}
-        </p>
         <dl>
+          <div className="deposit">
+            <dt>보증금</dt>
+            <dd>{formatDeposit(fields.deposit!)}</dd>
+          </div>
           <div>
             <dt>월세</dt>
             <dd>{fields.monthly_rent ? formatDeposit(fields.monthly_rent) : "0원"}</dd>
@@ -69,7 +77,7 @@ export function Checks({ items: checks, changed }: { items: Check[]; changed?: C
           <b className="num" aria-hidden="true">
             {i + 1}
           </b>
-          <strong>{check.title}</strong>
+          <h3>{check.title}</h3>
           <ChangedBadge date={changed?.[check.title]} />
           <p>{check.body}</p>
           <BasisLinks items={check.basis} />
@@ -81,8 +89,8 @@ export function Checks({ items: checks, changed }: { items: Check[]; changed?: C
 
 export function ClauseCard({ clause, detailed, changed }: { clause: Clause; detailed?: boolean; changed?: Changed }) {
   return (
-    <article className="card">
-      <strong>{clause.title}</strong>
+    <article className="card clause">
+      <h3>{clause.title}</h3>
       <ChangedBadge date={changed?.[clause.title]} />
       {clause.source && <p className="quote">계약서: “{clause.source}” (예시 문구)</p>}
       <p>{clause.easy}</p>
