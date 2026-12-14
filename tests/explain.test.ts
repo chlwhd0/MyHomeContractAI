@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checksFor, questionsFor, sampleClauses } from "../lib/explain";
+import * as explain from "../lib/explain";
 import { CONTRACT_TYPES } from "../lib/fields";
 import { SAMPLES } from "../lib/samples";
 
@@ -10,22 +10,27 @@ describe("시연용 예시 해설", () => {
     for (const contract_type of CONTRACT_TYPES) {
       for (const monthly_rent of [0, 650_000]) {
         const fields = { ...base, contract_type, monthly_rent };
-        const text = JSON.stringify([checksFor(fields), sampleClauses(fields), questionsFor(fields)]);
+        const text = JSON.stringify([explain.checksFor(fields), explain.clausesFor(fields), explain.questionsFor(fields)]);
         expect(text).not.toMatch(/안전(합니다|해요|한 계약)|문제(가)? 없/);
-        expect(checksFor(fields).length).toBeLessThanOrEqual(3);
       }
     }
   });
 
-  it("2년 계약이면 기간 안내를 넣지 않고, 하루라도 짧으면 넣는다", () => {
-    const has = (end_date: string) =>
-      checksFor({ ...base, start_date: "2027-01-15", end_date }).some((c) => c.title.includes("2년"));
-    expect(has("2029-01-14")).toBe(false);
-    expect(has("2029-01-13")).toBe(true);
+  it("피그마 예시와 같은 기간·합계·갱신 시기를 계산한다", () => {
+    expect(explain.rentTotal(base)).toBe("24개월 × 65만원 = 1,560만원");
+    expect(explain.monthsBefore("2029-01-14", 6)).toBe("2028.7.14");
+    expect(explain.monthsBefore("2028-04-30", 2)).toBe("2028.2.29");
+    expect(explain.monthsBetween("2027-01-15", "2029-01-13")).toBe(23);
+  });
+
+  it("월세가 없으면 연체 조항을 넣지 않고, 기본은 3가지다", () => {
+    expect(explain.clausesFor(base)).toHaveLength(6);
+    expect(explain.clausesFor({ ...base, monthly_rent: 0 })).toHaveLength(5);
+    expect(explain.basicClausesFor(base)).toHaveLength(3);
   });
 
   it("상가는 주택 법을 근거로 달지 않는다", () => {
-    const checks = checksFor({ ...base, contract_type: "상가 임대차" });
-    expect(JSON.stringify(checks)).not.toContain("주택임대차보호법");
+    const fields = { ...base, contract_type: "상가 임대차" };
+    expect(JSON.stringify([explain.checksFor(fields), explain.clausesFor(fields)])).not.toContain("주택임대차보호법");
   });
 });

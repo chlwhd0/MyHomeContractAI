@@ -1,139 +1,102 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { request, NetworkError } from "../../../../components/api";
-import { NetworkModal } from "../../../../components/NetworkModal";
+import { useState } from "react";
+import { request } from "../../../../components/api";
+import { Checks, ClauseCard, Intro, Summary } from "../../../../components/Explain";
+import { LoginModal, Modal } from "../../../../components/Modal";
 import { Shell } from "../../../../components/Shell";
-import { checksFor, isHousing, questionsFor, sampleClauses } from "../../../../lib/explain";
-import { formatDate, formatDeposit, formatRent, missingFields, type Fields } from "../../../../lib/fields";
-
-type State = { sample: boolean; confirmed: Fields };
+import { useContract } from "../../../../components/useContract";
+import { today, update, useApp } from "../../../../lib/app-state";
+import { basicClausesFor } from "../../../../lib/explain";
 
 export default function Result() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [data, setData] = useState<State | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [offline, setOffline] = useState(false);
-  const [saveNotice, setSaveNotice] = useState(false);
-  const back = () => router.push(`/analyze/${id}`);
+  const app = useApp();
+  const { contract, saved, fallback } = useContract(id);
+  const [login, setLogin] = useState<null | (() => void)>(null);
+  const [leaving, setLeaving] = useState<null | (() => void)>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const state = await request<State>(`/api/contracts/${id}/extraction`);
-      if (missingFields(state.confirmed).length > 0) router.replace(`/analyze/${id}`);
-      else setData(state);
-    } catch (e) {
-      if (e instanceof NetworkError) setOffline(true);
-      else setError((e as Error).message);
-    }
-  }, [id, router]);
+  if (!contract) return fallback;
+  const { fields, sample } = contract;
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const needLogin = (then: () => void) => (app.loggedIn ? then() : setLogin(() => then));
+  const save = () =>
+    needLogin(() => {
+      update((s) => ({ saved: [{ id, fields, sample, date: today() }, ...s.saved.filter((x) => x.id !== id)] }));
+      router.push(`/analyze/${id}/saved`);
+    });
+  const guard = saved ? undefined : (go: () => void) => setLeaving(() => go);
+  const clauses = sample ? basicClausesFor(fields) : [];
 
-  if (!data) {
-    return (
-      <Shell tab="analyze" title="계약 해설" back={back}>
-        {error ? (
-          <div className="center-block">
-            <p className="mark">!</p>
-            <p role="alert">{error}</p>
-            <button className="btn primary" onClick={() => router.push("/analyze/upload")}>
-              다시 올리기
-            </button>
-          </div>
-        ) : (
-          [0, 1, 2].map((i) => <div className="skeleton" key={i} aria-hidden="true" />)
-        )}
-        {offline && (
-          <NetworkModal
-            onClose={() => setOffline(false)}
-            onRetry={() => {
-              setOffline(false);
-              void load();
-            }}
-          />
-        )}
-      </Shell>
-    );
-  }
-
-  const fields = data.confirmed;
   return (
     <Shell
       tab="analyze"
-      title="계약 해설"
-      back={back}
+      title="계약 해설 · 기본"
+      back={() => router.push(saved ? (saved.example ? "/contracts/example" : `/contracts/${id}`) : `/analyze/${id}`)}
+      guard={guard}
       footer={
         <>
-          <button className="btn" onClick={() => router.push("/")}>
-            저장 없이 나가기
+          <button className="btn" onClick={() => router.push(app.paid.includes(id) ? `/analyze/${id}/deep` : `/analyze/${id}/deep-intro`)}>
+            심층 분석 (유료)
           </button>
-          <button className="btn primary" onClick={() => setSaveNotice(true)}>
-            저장하기
-          </button>
+          {saved ? (
+            <button className="btn primary" onClick={() => router.push("/contracts")}>
+              내 계약서로
+            </button>
+          ) : (
+            <button className="btn primary" onClick={save}>
+              저장하기
+            </button>
+          )}
         </>
       }
     >
-      <span className="badge">예시 해설</span>
-      <p className="note">
-        AI가 만든 해설이 아니라, 확인한 값에 맞춰 미리 써 둔 시연용 문장이에요. 계약이 안전한지는 판단하지 않아요.
-      </p>
-      {saveNotice && (
-        <p className="note warn" role="status">
-          저장은 로그인 기능과 함께 준비 중이에요.
-        </p>
-      )}
-
-      <h2>내 계약 요약</h2>
-      <div className="card">
-        <strong>{fields.contract_type}</strong>
-        <p className="sub">
-          보증금 {formatDeposit(fields.deposit!)} · 월세 {formatRent(fields.monthly_rent!)}
-          <br />
-          {formatDate(fields.start_date!)} ~ {formatDate(fields.end_date!)}
-        </p>
-      </div>
-
-      <h2>먼저 확인할 것</h2>
-      {checksFor(fields).map((check, i) => (
-        <article className="card" key={check.title}>
-          <strong>
-            {i + 1}. {check.title}
-          </strong>
-          <p>{check.reason}</p>
-          <p className="sub">할 일: {check.action}</p>
-          {check.basis ? (
-            <a className="basis" href={check.basis.url} target="_blank" rel="noreferrer">
-              {check.basis.label}
-            </a>
-          ) : (
-            <span className="badge">공식 근거 미확보</span>
-          )}
-        </article>
-      ))}
-
+      <Intro kind="무료 기본 분석" />
+      <Summary fields={fields} />
+      <Checks fields={fields} />
       <h2>조항별 쉬운 해설</h2>
-      {data.sample && isHousing(fields) ? (
-        sampleClauses(fields).map((clause) => (
-          <article className="card" key={clause.source}>
-            <p className="sub">예시 조항: {clause.source}</p>
-            <p>{clause.easy}</p>
-          </article>
-        ))
+      {clauses.length ? (
+        clauses.map((c) => <ClauseCard key={c.title} clause={c} />)
       ) : (
-        <p className="note">계약서 조항을 읽는 기능은 아직 연결되지 않았어요. 원문을 직접 확인해 주세요.</p>
+        <p className="note">이 계약의 조항을 읽는 기능은 아직 연결되지 않았어요. 원문을 직접 확인해 주세요.</p>
+      )}
+      <p className="note">AI는 이 계약이 안전한지 판단하지 않아요. 중요한 내용은 공식 자료나 전문가에게 확인하세요.</p>
+      <p className="sub">저장하면 내 계약서에 보관되고, 저장하지 않은 임시 데이터는 24시간 안에 삭제돼요.</p>
+      {!saved && (
+        <button className="btn" onClick={() => setLeaving(() => () => router.push("/"))}>
+          저장 없이 나가기
+        </button>
       )}
 
-      <h2>임대인에게 물어볼 말</h2>
-      <ul className="card questions">
-        {questionsFor(fields).map((q) => (
-          <li key={q}>{q}</li>
-        ))}
-      </ul>
+      {login && <LoginModal onClose={() => setLogin(null)} onDone={login} />}
+      {leaving && !login && (
+        <Modal title="저장하지 않고 나갈까요?" onClose={() => setLeaving(null)}>
+          <p>나가면 올린 계약서와 분석 결과(임시 데이터)가 삭제돼요. 삭제 후에는 되돌릴 수 없어요.</p>
+          <button
+            className="btn primary"
+            onClick={() => {
+              setLeaving(null);
+              save();
+            }}
+          >
+            저장하기 (로그인 필요)
+          </button>
+          <button
+            className="btn"
+            onClick={async () => {
+              await request(`/api/contracts/${id}`, { method: "DELETE" }).catch(() => {});
+              leaving();
+            }}
+          >
+            삭제하고 나가기
+          </button>
+          <button className="btn" onClick={() => setLeaving(null)}>
+            계속 보기
+          </button>
+        </Modal>
+      )}
     </Shell>
   );
 }
