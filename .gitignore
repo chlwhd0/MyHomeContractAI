@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.env
+.env*.local
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+# 이 컴퓨터에서만 쓰는 설정과 작업용 문서 (원본은 노션)
+.claude/settings.local.json
+*-draft.md
+backlog-*.csv
+pitch-summary.md

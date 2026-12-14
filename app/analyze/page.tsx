@@ -1,0 +1,47 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { Shell } from "../../components/Shell";
+
+const STEPS = [
+  ["계약서 등록", "촬영하거나 파일 선택"],
+  ["정보 확인", "AI가 읽은 내용을 직접 확인·수정"],
+  ["해설 보기", "쉬운 말 해설과 공식 근거"],
+];
+
+export default function Analyze() {
+  const router = useRouter();
+  const moving = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  const start = () => {
+    if (moving.current) return;
+    moving.current = true;
+    setBusy(true);
+    router.push("/analyze/upload");
+  };
+
+  return (
+    <Shell
+      tab="analyze"
+      footer={
+        <button className="btn primary" onClick={start} disabled={busy}>
+          계약서 등록
+        </button>
+      }
+    >
+      <h1>계약서 분석</h1>
+      <p className="sub">촬영하거나 파일을 올리면 핵심 조항을 쉬운 말로 풀어드려요.</p>
+      {STEPS.map(([name, description], index) => (
+        <div className="card" key={name}>
+          <strong>
+            {index + 1}. {name}
+          </strong>
+          <span className="sub">{description}</span>
+        </div>
+      ))}
+      <p className="note">로그인 없이 쓸 수 있어요. 저장하지 않으면 분석이 끝난 뒤 임시 데이터는 삭제돼요.</p>
+    </Shell>
+  );
+}
