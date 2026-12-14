@@ -150,6 +150,7 @@ export default function Review() {
         body: JSON.stringify({ confirm: true }),
       });
       setAccepted(true);
+      router.push(`/analyze/${id}/result`);
     } catch (e) {
       if (e instanceof NetworkError) setOffline(() => () => void submit());
       setSubmitError(e instanceof NetworkError ? "분석 요청을 보내지 못했어요." : (e as Error).message);
@@ -311,11 +312,6 @@ export default function Review() {
       <h1>{manual ? "계약 정보를 입력해 주세요" : "AI가 읽은 내용이 맞나요?"}</h1>
       <p className="sub">틀린 곳은 직접 고칠 수 있어요. 확인 후 분석이 시작돼요.</p>
       {data.sample && <span className="badge">예시 데이터</span>}
-      {accepted && (
-        <p className="note ok" role="status">
-          분석 요청이 접수됐어요. 쉬운 해설 기능은 다음 단계에서 제공돼요.
-        </p>
-      )}
       {submitError && (
         <p className="note error" role="alert">
           {submitError} 값은 그대로 있어요. 「확인 완료 · 분석 시작」을 눌러 다시 시도해 주세요.
