@@ -21,11 +21,18 @@ export default function Home() {
         <Icon name="analyze" size={32} />
         <strong>계약 분석</strong>
         <span>계약서를 올리면 핵심 조항을 쉬운 말로 풀어드려요.</span>
+        <svg className="art" viewBox="0 0 120 90" aria-hidden="true">
+          <circle cx="68" cy="84" r="44" fill="#ffffff" opacity="0.14" />
+          <g transform="rotate(14 72 54)">
+            <rect x="44" y="20" width="56" height="74" rx="6" fill="#ffffff" />
+            <path d="M54 36h34M54 46h36M54 56h28M54 66h32" stroke="#9fc0d6" strokeWidth="4" strokeLinecap="round" />
+          </g>
+        </svg>
         <span className="go" aria-hidden="true">
           <Icon name="next" />
         </span>
       </button>
-      <div className="list">
+      <div className="list separate">
         <button onClick={() => (app.loggedIn ? router.push("/contracts") : setLogin(true))}>
           <Icon name="contracts" />
           <span>

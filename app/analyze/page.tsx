@@ -25,13 +25,13 @@ export default function Analyze() {
   return (
     <Shell
       tab="analyze"
+      title="계약서 분석"
       footer={
         <button className="btn primary" onClick={start} disabled={busy}>
           계약서 등록
         </button>
       }
     >
-      <h1>계약서 분석</h1>
       <p className="sub">촬영하거나 파일을 올리면 핵심 조항을 쉬운 말로 풀어드려요.</p>
       <ol className="flow">
         {STEPS.map(([name, description], index) => (

@@ -36,6 +36,8 @@ export function Shell({ title, back, tab, footer, guard, children }: Props) {
           <button className="icon" onClick={back} aria-label="뒤로">
             <Icon name="back" />
           </button>
+        ) : title ? (
+          <span />
         ) : (
           <span className="brand">내집계약 AI</span>
         )}
