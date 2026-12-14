@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "../../components/Icon";
 import { LoginModal } from "../../components/Modal";
 import { Shell } from "../../components/Shell";
 import { useApp } from "../../lib/app-state";
@@ -24,12 +25,17 @@ export default function Settings() {
     <Shell tab="settings">
       <h1>설정</h1>
       <p className="sub">계정과 앱 설정을 관리해요.</p>
-      {items.map(([key, name, text]) => (
-        <button className="card" key={key} onClick={() => open(key)}>
-          <strong>{name}</strong>
-          <span className="sub">{text}</span>
-        </button>
-      ))}
+      <div className="list">
+        {items.map(([key, name, text]) => (
+          <button key={key} onClick={() => open(key)}>
+            <span>
+              <strong>{name}</strong>
+              <span className="sub">{text}</span>
+            </span>
+            <Icon name="next" size={18} />
+          </button>
+        ))}
+      </div>
       <p className="sub">앱 버전 · 시안 (출시 전)</p>
       {login && <LoginModal onClose={() => setLogin(false)} onDone={() => router.push("/settings/account")} />}
     </Shell>

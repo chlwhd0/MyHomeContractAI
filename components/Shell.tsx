@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { update, useApp } from "../lib/app-state";
+import { Icon } from "./Icon";
 import { LoginModal, Modal } from "./Modal";
 
 type Props = {
@@ -33,7 +34,7 @@ export function Shell({ title, back, tab, footer, guard, children }: Props) {
       <header className="header">
         {back ? (
           <button className="icon" onClick={back} aria-label="뒤로">
-            ←
+            <Icon name="back" />
           </button>
         ) : (
           <span className="brand">내집계약 AI</span>
@@ -48,6 +49,7 @@ export function Shell({ title, back, tab, footer, guard, children }: Props) {
       <nav className="nav" aria-label="하단 메뉴">
         {tabs.map(([key, label, go]) => (
           <button key={key} aria-current={tab === key ? "page" : undefined} onClick={go}>
+            <Icon name={key} />
             {label}
           </button>
         ))}

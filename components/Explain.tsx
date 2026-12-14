@@ -1,10 +1,12 @@
 import { rentTotal, type Basis, type Check, type Clause } from "../lib/explain";
 import { formatDate, formatDeposit, type Fields } from "../lib/fields";
+import { Icon } from "./Icon";
 
 export function BasisLinks({ items }: { items: Basis[] }) {
   return items.map((b) => (
     <a className="basis" key={b.label} href={b.url} target="_blank" rel="noreferrer">
-      근거: {b.label}
+      <span>근거: {b.label}</span>
+      <Icon name="link" size={14} />
     </a>
   ));
 }
@@ -30,13 +32,23 @@ export function Summary({ fields }: { fields: Fields }) {
   return (
     <>
       <h2>내가 확인한 계약 내용</h2>
-      <div className="card">
-        <strong>{fields.contract_type}</strong>
-        <p>보증금 {formatDeposit(fields.deposit!)}</p>
-        <p>월세 {fields.monthly_rent ? formatDeposit(fields.monthly_rent) : "0원"}</p>
-        <p>
-          기간 {formatDate(fields.start_date!)} ~ {formatDate(fields.end_date!)}
+      <div className="card summary">
+        <p className="kind">{fields.contract_type}</p>
+        <p className="big">
+          <span>보증금</span> {formatDeposit(fields.deposit!)}
         </p>
+        <dl>
+          <div>
+            <dt>월세</dt>
+            <dd>{fields.monthly_rent ? formatDeposit(fields.monthly_rent) : "0원"}</dd>
+          </div>
+          <div>
+            <dt>기간</dt>
+            <dd>
+              {formatDate(fields.start_date!)} ~ {formatDate(fields.end_date!)}
+            </dd>
+          </div>
+        </dl>
         {total && <p className="sub">기간 동안 월세 합계: {total}</p>}
       </div>
     </>
@@ -53,10 +65,11 @@ export function Checks({ items: checks, changed }: { items: Check[]; changed?: C
     <>
       <h2>먼저 확인할 것 {checks.length}가지</h2>
       {checks.map((check, i) => (
-        <article className="card" key={check.title}>
-          <strong>
-            {i + 1}. {check.title}
-          </strong>
+        <article className="card check" key={check.title}>
+          <b className="num" aria-hidden="true">
+            {i + 1}
+          </b>
+          <strong>{check.title}</strong>
           <ChangedBadge date={changed?.[check.title]} />
           <p>{check.body}</p>
           <BasisLinks items={check.basis} />
@@ -71,10 +84,14 @@ export function ClauseCard({ clause, detailed, changed }: { clause: Clause; deta
     <article className="card">
       <strong>{clause.title}</strong>
       <ChangedBadge date={changed?.[clause.title]} />
-      {clause.source && <p className="sub">계약서: “{clause.source}” (예시 문구)</p>}
+      {clause.source && <p className="quote">계약서: “{clause.source}” (예시 문구)</p>}
       <p>{clause.easy}</p>
       {detailed && clause.note && <p className="sub">알아둘 점: {clause.note}</p>}
-      {clause.ask && <p>이렇게 물어보세요: “{clause.ask}”</p>}
+      {clause.ask && (
+        <p className="ask">
+          <span>이렇게 물어보세요</span>“{clause.ask}”
+        </p>
+      )}
       <BasisLinks items={clause.basis} />
     </article>
   );

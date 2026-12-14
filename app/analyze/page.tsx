@@ -33,14 +33,15 @@ export default function Analyze() {
     >
       <h1>계약서 분석</h1>
       <p className="sub">촬영하거나 파일을 올리면 핵심 조항을 쉬운 말로 풀어드려요.</p>
-      {STEPS.map(([name, description], index) => (
-        <div className="card" key={name}>
-          <strong>
-            {index + 1}. {name}
-          </strong>
-          <span className="sub">{description}</span>
-        </div>
-      ))}
+      <ol className="flow">
+        {STEPS.map(([name, description], index) => (
+          <li key={name}>
+            <b aria-hidden="true">{index + 1}</b>
+            <strong>{name}</strong>
+            <span className="sub">{description}</span>
+          </li>
+        ))}
+      </ol>
       <p className="note">로그인 없이 쓸 수 있어요. 저장하지 않으면 분석이 끝난 뒤 임시 데이터는 삭제돼요.</p>
     </Shell>
   );

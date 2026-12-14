@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "../../components/Icon";
 import { LoginModal } from "../../components/Modal";
 import { Shell } from "../../components/Shell";
 import { EXAMPLE, useApp } from "../../lib/app-state";
@@ -17,17 +18,23 @@ export default function Contracts() {
       {app.loggedIn ? (
         <>
           <p className="sub">저장한 계약 기록이에요. 본인 계정에서만 보여요.</p>
-          {[...app.saved, EXAMPLE].map((r) => (
-            <button className="card" key={r.id} onClick={() => router.push(`/contracts/${r.id}`)}>
-              <strong>
-                {r.fields.contract_type}
-                {r.example && " · 예시"}
-              </strong>
-              <span className="sub">
-                {r.date} 분석 · {app.paid.includes(r.id) ? "심층" : "기본"} · 보증금 {formatDeposit(r.fields.deposit!)}
-              </span>
-            </button>
-          ))}
+          <div className="list">
+            {[...app.saved, EXAMPLE].map((r) => (
+              <button key={r.id} onClick={() => router.push(`/contracts/${r.id}`)}>
+                <Icon name="analyze" />
+                <span>
+                  <strong>
+                    {r.fields.contract_type}
+                    {r.example && " · 예시"}
+                  </strong>
+                  <span className="sub">
+                    {r.date} 분석 · 보증금 {formatDeposit(r.fields.deposit!)}
+                  </span>
+                </span>
+                <em className={app.paid.includes(r.id) ? "pill deep" : "pill"}>{app.paid.includes(r.id) ? "심층" : "기본"}</em>
+              </button>
+            ))}
+          </div>
           <p className="note warn">미확정 · 기록 보관 기간은 정해지지 않았어요. 삭제는 직접 할 수 있어요.</p>
         </>
       ) : (
