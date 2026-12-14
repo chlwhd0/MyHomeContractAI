@@ -1,4 +1,4 @@
-import { checksFor, rentTotal, type Basis, type Clause } from "../lib/explain";
+import { checksFor, rentTotal, type Basis, type Check, type Clause } from "../lib/explain";
 import { formatDate, formatDeposit, type Fields } from "../lib/fields";
 
 export function BasisLinks({ items }: { items: Basis[] }) {
@@ -9,12 +9,18 @@ export function BasisLinks({ items }: { items: Basis[] }) {
   ));
 }
 
-export function Intro({ kind }: { kind: string }) {
+export function Intro({ kind, ai }: { kind: string; ai?: boolean }) {
   return (
     <>
       <p className="note warn">먼저 알아두세요. 이 해설은 계약이 안전한지 판단한 결과가 아니에요.</p>
-      <span className="badge">{kind} · 예시 해설</span>
-      <p className="note">AI가 만든 해설이 아니라, 확인한 값에 맞춰 미리 써 둔 시연용 문장이에요.</p>
+      <span className="badge">
+        {kind} · {ai ? "AI 해설" : "예시 해설"}
+      </span>
+      <p className="note">
+        {ai
+          ? "AI가 확인한 값으로 만든 해설이에요. 틀릴 수 있으니 원문과 근거를 확인하세요. 계약서 파일은 AI에 보내지 않았어요."
+          : "AI가 만든 해설이 아니라, 확인한 값에 맞춰 미리 써 둔 시연용 문장이에요."}
+      </p>
     </>
   );
 }
@@ -37,8 +43,8 @@ export function Summary({ fields }: { fields: Fields }) {
   );
 }
 
-export function Checks({ fields }: { fields: Fields }) {
-  const checks = checksFor(fields);
+export function Checks({ fields, items }: { fields: Fields; items?: Check[] }) {
+  const checks = items ?? checksFor(fields);
   return (
     <>
       <h2>먼저 확인할 것 {checks.length}가지</h2>

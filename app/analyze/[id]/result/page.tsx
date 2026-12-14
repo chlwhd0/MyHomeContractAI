@@ -6,6 +6,7 @@ import { request } from "../../../../components/api";
 import { Checks, ClauseCard, Intro, Summary } from "../../../../components/Explain";
 import { LoginModal, Modal } from "../../../../components/Modal";
 import { Shell } from "../../../../components/Shell";
+import { useAiExplanation } from "../../../../components/useAiExplanation";
 import { useContract } from "../../../../components/useContract";
 import { today, update, useApp } from "../../../../lib/app-state";
 import { basicClausesFor } from "../../../../lib/explain";
@@ -17,6 +18,7 @@ export default function Result() {
   const { contract, saved, fallback } = useContract(id);
   const [login, setLogin] = useState<null | (() => void)>(null);
   const [leaving, setLeaving] = useState<null | (() => void)>(null);
+  const ai = useAiExplanation(id, contract?.fields);
 
   if (!contract) return fallback;
   const { fields, sample } = contract;
@@ -28,7 +30,10 @@ export default function Result() {
       router.push(`/analyze/${id}/saved`);
     });
   const guard = saved ? undefined : (go: () => void) => setLeaving(() => go);
-  const clauses = sample ? basicClausesFor(fields) : [];
+  const generated = ai.status === "ai" ? ai.data : null;
+  // AI가 쓴 조항 해설 뒤에, 값으로 계산하는 갱신 시기 안내를 붙인다.
+  const template = sample ? basicClausesFor(fields) : [];
+  const clauses = generated ? [...generated.clauses, ...template.filter((c) => !c.source)] : template;
 
   return (
     <Shell
@@ -53,14 +58,32 @@ export default function Result() {
         </>
       }
     >
-      <Intro kind="무료 기본 분석" />
+      <Intro kind="무료 기본 분석" ai={ai.status === "ai"} />
       <Summary fields={fields} />
-      <Checks fields={fields} />
-      <h2>조항별 쉬운 해설</h2>
-      {clauses.length ? (
-        clauses.map((c) => <ClauseCard key={c.title} clause={c} />)
+      {ai.status === "loading" ? (
+        <>
+          <p className="note" role="status">
+            AI가 해설을 만들고 있어요. 30초쯤 걸릴 수 있어요.
+          </p>
+          {[0, 1, 2].map((n) => (
+            <div className="skeleton" key={n} aria-hidden="true" />
+          ))}
+        </>
       ) : (
-        <p className="note">이 계약의 조항을 읽는 기능은 아직 연결되지 않았어요. 원문을 직접 확인해 주세요.</p>
+        <>
+          {ai.status === "fallback" && (
+            <p className="note warn" role="status">
+              AI 해설을 불러오지 못해 예시 해설을 보여드려요.
+            </p>
+          )}
+          <Checks fields={fields} items={generated?.checks} />
+          <h2>조항별 쉬운 해설</h2>
+          {clauses.length ? (
+            clauses.map((c) => <ClauseCard key={c.title} clause={c} />)
+          ) : (
+            <p className="note">이 계약의 조항을 읽는 기능은 아직 연결되지 않았어요. 원문을 직접 확인해 주세요.</p>
+          )}
+        </>
       )}
       <p className="note">AI는 이 계약이 안전한지 판단하지 않아요. 중요한 내용은 공식 자료나 전문가에게 확인하세요.</p>
       <p className="sub">저장하면 내 계약서에 보관되고, 저장하지 않은 임시 데이터는 24시간 안에 삭제돼요.</p>
