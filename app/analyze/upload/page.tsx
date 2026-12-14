@@ -5,7 +5,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { request, NetworkError } from "../../../components/api";
 import { NetworkModal } from "../../../components/NetworkModal";
 import { Shell } from "../../../components/Shell";
-import { checkFiles, type UploadLimits } from "../../../lib/limits";
+import { checkFiles, RETENTION_NOTICE, type UploadLimits } from "../../../lib/limits";
 import { SAMPLES } from "../../../lib/samples";
 
 export default function Upload() {
@@ -65,7 +65,7 @@ export default function Upload() {
       <div className="shot" role="status">
         {busy ? "올리는 중이에요…" : "계약서 사진이나 PDF를 골라 주세요"}
       </div>
-      <p className="note">올린 파일은 분석 목적이 끝나면 삭제되는 임시 데이터예요. 저장은 로그인 후 선택할 수 있어요.</p>
+      <p className="note">{RETENTION_NOTICE} 저장은 로그인 후 선택할 수 있어요.</p>
       {error && (
         <p className="note error" role="alert">
           {error}

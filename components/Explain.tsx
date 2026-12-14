@@ -1,5 +1,5 @@
 import { rentTotal, type Basis, type Check, type Clause } from "../lib/explain";
-import { formatDate, formatDeposit, type Fields } from "../lib/fields";
+import { formatDate, formatDeposit, formatRent, type Fields } from "../lib/fields";
 import { Icon } from "./Icon";
 
 export function BasisLinks({ items }: { items: Basis[] }) {
@@ -40,7 +40,7 @@ export function Summary({ fields }: { fields: Fields }) {
         <dl>
           <div>
             <dt>월세</dt>
-            <dd>{fields.monthly_rent ? formatDeposit(fields.monthly_rent) : "0원"}</dd>
+            <dd>{formatRent(fields.monthly_rent ?? 0)}</dd>
           </div>
           <div>
             <dt>기간</dt>

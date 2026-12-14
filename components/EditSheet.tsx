@@ -53,7 +53,7 @@ function Sheet({ title, help, error, children }: { title: string; help: string; 
 
 function TypeSheet({ fields, saving, error, onSave, onClose }: Props) {
   return (
-    <Sheet title="계약 유형 수정" help="AI가 잘못 읽었다면 맞는 유형을 골라 주세요." error={error}>
+    <Sheet title="계약 유형 수정" help="계약서와 다르면 맞는 유형을 골라 주세요." error={error}>
       <div className="options">
         {CONTRACT_TYPES.map((type) => (
           <button

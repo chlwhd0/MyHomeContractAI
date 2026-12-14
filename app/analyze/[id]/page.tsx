@@ -309,7 +309,7 @@ export default function Review() {
         </>
       }
     >
-      <h1>{manual ? "계약 정보를 입력해 주세요" : "AI가 읽은 내용이 맞나요?"}</h1>
+      <h1>{manual ? "계약 정보를 입력해 주세요" : data.sample ? "예시 계약서 내용이 맞나요?" : "AI가 읽은 내용이 맞나요?"}</h1>
       <p className="sub">틀린 곳은 직접 고칠 수 있어요. 확인 후 분석이 시작돼요.</p>
       {data.sample && <span className="badge">예시 데이터</span>}
       {submitError && (

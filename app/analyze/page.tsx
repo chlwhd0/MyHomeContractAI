@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Shell } from "../../components/Shell";
+import { RETENTION_NOTICE } from "../../lib/limits";
 
 const STEPS = [
   ["계약서 등록", "촬영하거나 파일 선택"],
@@ -42,7 +43,7 @@ export default function Analyze() {
           </li>
         ))}
       </ol>
-      <p className="note">로그인 없이 쓸 수 있어요. 저장하지 않으면 분석이 끝난 뒤 임시 데이터는 삭제돼요.</p>
+      <p className="note">로그인 없이 쓸 수 있어요. {RETENTION_NOTICE}</p>
     </Shell>
   );
 }

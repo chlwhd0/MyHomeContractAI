@@ -17,7 +17,7 @@ describe("시연용 예시 해설", () => {
   });
 
   it("피그마 예시와 같은 기간·합계·갱신 시기를 계산한다", () => {
-    expect(explain.rentTotal(base)).toBe("24개월 × 65만원 = 1,560만원");
+    expect(explain.rentTotal(base)).toBe("24개월 × 650,000원 = 1,560만원");
     expect(explain.monthsBefore("2029-01-14", 6)).toBe("2028.7.14");
     expect(explain.monthsBefore("2028-04-30", 2)).toBe("2028.2.29");
     expect(explain.monthsBetween("2027-01-15", "2029-01-13")).toBe(23);

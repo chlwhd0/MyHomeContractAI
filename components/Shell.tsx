@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { update, useApp } from "../lib/app-state";
+import { RETENTION_NOTICE } from "../lib/limits";
 import { Icon } from "./Icon";
 import { LoginModal, Modal } from "./Modal";
 
@@ -61,7 +62,7 @@ export function Shell({ title, back, tab, footer, guard, children }: Props) {
       )}
       {modal === "logout" && (
         <Modal title="로그아웃할까요?" onClose={close}>
-          <p>로그아웃하면 저장한 계약과 이용권은 다시 로그인할 때 볼 수 있어요. 저장하지 않은 임시 데이터는 24시간 안에 삭제돼요.</p>
+          <p>로그아웃하면 저장한 계약과 이용권은 다시 로그인할 때 볼 수 있어요. {RETENTION_NOTICE}</p>
           <button
             className="btn primary"
             onClick={() => {

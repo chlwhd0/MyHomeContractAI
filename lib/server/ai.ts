@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { basicClausesFor, CHECKED, clausesFor, isHousing, type Basis, type Check, type Clause } from "../explain";
-import { formatDate, formatDeposit, type Fields } from "../fields";
+import { formatDate, formatDeposit, formatRent, type Fields } from "../fields";
 
 /**
  * AI-02 쉬운 해설. 계약서 파일은 보내지 않고 사용자가 확인한 값(예시 데이터는 가상 조항 포함)만 보낸다.
@@ -83,7 +83,7 @@ export function promptFor(fields: Fields, sample: boolean, depth: Depth = "basic
     계약: {
       유형: fields.contract_type,
       보증금: formatDeposit(fields.deposit!),
-      월세: fields.monthly_rent ? formatDeposit(fields.monthly_rent) : "없음",
+      월세: fields.monthly_rent ? formatRent(fields.monthly_rent) : "없음",
       시작일: formatDate(fields.start_date!),
       만료일: formatDate(fields.end_date!),
     },

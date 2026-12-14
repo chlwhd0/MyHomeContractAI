@@ -13,3 +13,6 @@ export function checkFiles(files: { type: string; size: number }[], limits: Uplo
   if (files.some((f) => f.size === 0)) return "비어 있는 파일이에요. 다른 파일을 골라 주세요.";
   return null;
 }
+
+/** 배포용 보관·파기(작업 2.6)를 적용하기 전까지, 삭제를 약속하지 않고 이 문장을 보여 준다. */
+export const RETENTION_NOTICE = "시험판이라 24시간 자동 삭제는 아직 보장하지 않아요. 가상 계약서만 올려 주세요.";

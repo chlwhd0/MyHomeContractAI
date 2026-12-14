@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Shell } from "../../../components/Shell";
 import { update, useApp } from "../../../lib/app-state";
+import { RETENTION_NOTICE } from "../../../lib/limits";
 
 const Info = ({ name, children }: { name: string; children: ReactNode }) => (
   <div className="card">
@@ -69,7 +70,7 @@ export default function SettingPage() {
     privacy: [
       "개인정보·데이터",
       <>
-        <Info name="올린 계약서와 분석 결과">저장하지 않으면 24시간 안에 삭제돼요.</Info>
+        <Info name="올린 계약서와 분석 결과">{RETENTION_NOTICE}</Info>
         <Info name="AI에 보내는 것">확인한 계약 유형·금액·기간만 보내요. 계약서 파일은 보내지 않아요.</Info>
         <Info name="저장한 계약">내 계약서에서 직접 삭제할 수 있어요.</Info>
         <Info name="보관 기간">미확정</Info>

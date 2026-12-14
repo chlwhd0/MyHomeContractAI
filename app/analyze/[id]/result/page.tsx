@@ -12,6 +12,7 @@ import { useContract } from "../../../../components/useContract";
 import { useChanges } from "../../../../components/Changes";
 import { keep, today, update, useApp } from "../../../../lib/app-state";
 import { basicView } from "../../../../lib/snapshot";
+import { RETENTION_NOTICE } from "../../../../lib/limits";
 
 export default function Result() {
   const { id } = useParams<{ id: string }>();
@@ -97,7 +98,7 @@ export default function Result() {
         </>
       )}
       <p className="note">AI는 이 계약이 안전한지 판단하지 않아요. 중요한 내용은 공식 자료나 전문가에게 확인하세요.</p>
-      <p className="sub">저장하면 내 계약서에 보관되고, 저장하지 않은 임시 데이터는 24시간 안에 삭제돼요.</p>
+      <p className="sub">저장하면 내 계약서에 보관돼요. {RETENTION_NOTICE}</p>
       {!saved && (
         <button className="btn" onClick={() => setLeaving(() => () => router.push("/"))}>
           저장 없이 나가기

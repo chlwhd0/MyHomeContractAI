@@ -1,4 +1,4 @@
-import { daysInMonth, formatDate, formatDeposit, type Fields } from "./fields";
+import { daysInMonth, formatDate, formatDeposit, formatRent, type Fields } from "./fields";
 
 /**
  * 시연용 예시 해설. AI가 만든 것이 아니라 피그마 V3의 문장에 확인한 값을 채운다.
@@ -44,7 +44,7 @@ export function termLabel(fields: Fields) {
 export function rentTotal(fields: Fields) {
   const months = monthsBetween(fields.start_date!, fields.end_date!);
   if (!fields.monthly_rent || months <= 0) return null;
-  return `${months}개월 × ${formatDeposit(fields.monthly_rent)} = ${formatDeposit(months * fields.monthly_rent)}`;
+  return `${months}개월 × ${formatRent(fields.monthly_rent)} = ${formatDeposit(months * fields.monthly_rent)}`;
 }
 
 export function checksFor(fields: Fields): Check[] {
