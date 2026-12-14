@@ -24,7 +24,7 @@ export default function Contracts() {
                 {r.example && " · 예시"}
               </strong>
               <span className="sub">
-                {r.date} 분석 · 기본 · 보증금 {formatDeposit(r.fields.deposit!)}
+                {r.date} 분석 · {app.paid.includes(r.id) ? "심층" : "기본"} · 보증금 {formatDeposit(r.fields.deposit!)}
               </span>
             </button>
           ))}

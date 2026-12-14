@@ -25,6 +25,8 @@ export default function Deep() {
   if (!contract || !allowed) return fallback;
   const { fields, sample } = contract;
   const basic = () => router.push(`/analyze/${id}/result`);
+  // 저장한 계약은 기본 해설로 돌아가지 않고 기록으로 돌아간다.
+  const record = () => router.push(`/contracts/${id}`);
 
   if (failed) {
     return (
@@ -33,11 +35,11 @@ export default function Deep() {
           심층 해설을 불러오지 못했어요. 자동으로 최대 2번 다시 시도했어요.
         </p>
         <div className="card">
-          <strong>기본 결과는 그대로 있어요</strong>
-          <span className="sub">기본 해설은 계속 볼 수 있어요. 이용권은 차감되지 않았어요(모의).</span>
+          <strong>{saved ? "저장한 기록은 그대로 있어요" : "기본 결과는 그대로 있어요"}</strong>
+          <span className="sub">{saved ? "" : "기본 해설은 계속 볼 수 있어요. "}이용권은 차감되지 않았어요(모의).</span>
         </div>
-        <button className="btn" onClick={basic}>
-          기본 결과 보기
+        <button className="btn" onClick={saved ? record : basic}>
+          {saved ? "계약 기록으로" : "기본 결과 보기"}
         </button>
         <button className="btn primary" onClick={() => setFailed(false)}>
           다시 시도
@@ -56,7 +58,7 @@ export default function Deep() {
     <Shell
       tab="analyze"
       title="계약 해설 · 심층"
-      back={basic}
+      back={saved ? record : basic}
       footer={
         <>
           <button className="btn" onClick={() => setFailed(true)}>

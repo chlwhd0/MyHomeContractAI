@@ -35,7 +35,7 @@ export default function ContractDetail() {
               ["보증금", formatDeposit(record.fields.deposit!)],
               ["월세", formatRent(record.fields.monthly_rent!)],
               ["계약 기간", `${formatDate(record.fields.start_date!)} ~ ${formatDate(record.fields.end_date!)}`],
-              ["분석", `기본 · ${record.date}`],
+              ["분석", `${app.paid.includes(id) ? "심층" : "기본"} · ${record.date}`],
             ].map(([k, v]) => (
               <div className="row" key={k}>
                 <dt>{k}</dt>
@@ -44,8 +44,8 @@ export default function ContractDetail() {
             ))}
           </dl>
           <p className="note">이 기록은 본인만 볼 수 있어요.</p>
-          <button className="btn primary" onClick={() => router.push(`/analyze/${id}/result`)}>
-            해설 다시 보기
+          <button className="btn primary" onClick={() => router.push(`/analyze/${id}/${app.paid.includes(id) ? "deep" : "result"}`)}>
+            {app.paid.includes(id) ? "심층 해설 다시 보기" : "해설 다시 보기"}
           </button>
           {!record.example && (
             <button className="btn" onClick={() => setConfirm(true)}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { request } from "../../../../components/api";
 import { Checks, ClauseCard, Intro, Summary } from "../../../../components/Explain";
 import { LoginModal, Modal } from "../../../../components/Modal";
@@ -18,9 +18,14 @@ export default function Result() {
   const { contract, saved, fallback } = useContract(id);
   const [login, setLogin] = useState<null | (() => void)>(null);
   const [leaving, setLeaving] = useState<null | (() => void)>(null);
-  const ai = useAiExplanation(id, contract?.fields);
+  // 결제해서 저장한 계약은 심층 해설로만 보여 준다.
+  const deepOnly = Boolean(saved) && app.paid.includes(id);
+  const ai = useAiExplanation(id, deepOnly ? undefined : contract?.fields);
+  useEffect(() => {
+    if (deepOnly) router.replace(`/analyze/${id}/deep`);
+  }, [deepOnly, id, router]);
 
-  if (!contract) return fallback;
+  if (!contract || deepOnly) return fallback;
   const { fields, sample } = contract;
 
   const needLogin = (then: () => void) => (app.loggedIn ? then() : setLogin(() => then));
