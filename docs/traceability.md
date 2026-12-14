@@ -5,7 +5,7 @@
 - 기준일: 2026-12-14
 - 개발 범위: [CON Sprint 1](https://chlwhd0.atlassian.net/jira/software/projects/CON/list?jql=sprint%3D1) (CON-54·55·6·7, 21점)
 - OpenSpec Change: [add-contract-intake](../openspec/changes/add-contract-intake/proposal.md)
-- 상태: 일부 구현 (작업 31개 중 23개 완료). AI 연동·주민번호 가림·배포는 전
+- 상태: 일부 구현 (작업 31개 중 24개 완료). Vercel 배포 완료, AI 연동·주민번호 가림은 전
 - 2026-12-14 승인안에서는 Change를 5개로 나눴으나, 이후 요청에 따라 한 Change로 작성하고 `tasks.md`의 묶음 번호로 구분한다.
 
 ## 추적표
@@ -43,6 +43,12 @@
 | R-10 | 통과 | — |
 | R-11 | 통과 | — |
 | R-12 | 통과 (가짜 응답) | 해설 반영은 Sprint 2 |
+
+### 배포 확인 (2026-12-14, https://my-home-contract-ai.vercel.app)
+
+- 예시 계약서 올리기 → 읽기 → 수정 → 분석 요청을 8번 반복해 모두 성공
+- 오류 체험은 읽기 실패, 직접 올린 파일은 가림 확인 불가로 차단, 다른 브라우저에서는 조회 불가
+- 자동 시험 34개, 빌드 통과. 실제 휴대전화와 4MB를 넘는 파일은 확인하지 않음
 
 ## 원본 약어
 
