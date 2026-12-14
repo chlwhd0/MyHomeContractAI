@@ -97,7 +97,7 @@ export default function Deep() {
         </>
       }
     >
-      <Intro kind="심층 분석" ai={view.ai} />
+      <Intro kind="심층 분석" ai={loading || view.ai} />
       {notice}
       <Summary fields={fields} />
       {loading ? (

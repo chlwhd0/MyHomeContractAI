@@ -70,7 +70,7 @@ export default function Result() {
         </>
       }
     >
-      <Intro kind="무료 기본 분석" ai={view.ai} />
+      <Intro kind="무료 기본 분석" ai={loading || view.ai} />
       {notice}
       <Summary fields={fields} />
       {loading ? (
