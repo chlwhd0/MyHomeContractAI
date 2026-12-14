@@ -35,6 +35,15 @@ describe("AI 해설 검사", () => {
     expect(Object.keys(JSON.parse(promptFor(fields, true)).계약)).toHaveLength(5);
   });
 
+  it("심층은 조항 4개의 주의할 점과 질문·특약까지 있어야 받는다", () => {
+    const clause = { easy: "쉬운 말", note: "주의할 점", ask: "질문?", basis_ids: [] };
+    const deep = { checks: good().checks, clauses: [clause, clause, clause, clause], links: ["영향"], questions: ["질문?"], terms: ["특약"] };
+    expect(parseExplanation(deep, fields, true, "deep")!.clauses[3].note).toBe("주의할 점");
+    expect(parseExplanation({ ...deep, terms: [] }, fields, true, "deep")).toBeNull();
+    expect(parseExplanation({ ...deep, links: ["이 계약은 안전합니다."] }, fields, true, "deep")).toBeNull();
+    expect(JSON.parse(promptFor(fields, true, "deep")).조항).toHaveLength(4);
+  });
+
   it("상가에는 주택 근거를 붙이지 않는다", () => {
     const shop = { ...fields, contract_type: "상가 임대차" };
     expect(parseExplanation({ ...good(), clauses: [] }, shop, true)!.checks[0].basis).toEqual([]);

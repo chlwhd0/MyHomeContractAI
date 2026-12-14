@@ -5,15 +5,25 @@ import type { Check, Clause } from "../lib/explain";
 import type { Fields } from "../lib/fields";
 import { request } from "./api";
 
-type Explanation = { checks: Check[]; clauses: Clause[] };
+type Explanation = {
+  checks: Check[];
+  clauses: Clause[];
+  links?: string[];
+  questions?: string[];
+  terms?: string[];
+};
 export type AiState = { status: "loading" } | { status: "ai"; data: Explanation } | { status: "fallback" };
 
 const running = new Map<string, Promise<Explanation>>();
 
 /** 같은 값의 해설은 이 탭에서 한 번만 요청한다. */
-export function useAiExplanation(id: string, fields: Fields | undefined): AiState {
+export function useAiExplanation(
+  id: string,
+  fields: Fields | undefined,
+  depth: "basic" | "deep" = "basic",
+): AiState {
   const [state, setState] = useState<AiState>({ status: "loading" });
-  const key = fields ? `ai:${id}:${JSON.stringify(fields)}` : null;
+  const key = fields ? `ai:${depth}:${id}:${JSON.stringify(fields)}` : null;
 
   useEffect(() => {
     if (!key) return;
@@ -26,7 +36,7 @@ export function useAiExplanation(id: string, fields: Fields | undefined): AiStat
     setState({ status: "loading" });
     let promise = running.get(key);
     if (!promise) {
-      promise = request<Explanation>(`/api/contracts/${id}/explain`, {
+      promise = request<Explanation>(`/api/contracts/${id}/explain?depth=${depth}`, {
         method: "POST",
         signal: AbortSignal.timeout(90_000),
       }).finally(() => running.delete(key));
@@ -42,7 +52,7 @@ export function useAiExplanation(id: string, fields: Fields | undefined): AiStat
     return () => {
       active = false;
     };
-  }, [id, key]);
+  }, [id, key, depth]);
 
   return state;
 }

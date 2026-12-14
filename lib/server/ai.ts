@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { basicClausesFor, isHousing, type Basis, type Check, type Clause } from "../explain";
+import { basicClausesFor, clausesFor, isHousing, type Basis, type Check, type Clause } from "../explain";
 import { formatDate, formatDeposit, type Fields } from "../fields";
 
 /**
@@ -41,18 +41,44 @@ const object = (properties: Record<string, unknown>) => ({
   required: Object.keys(properties),
   additionalProperties: false,
 });
-const SCHEMA = object({
-  checks: { type: "array", items: object({ title: text, body: text, basis_ids: ids }) },
-  clauses: { type: "array", items: object({ easy: text, ask: text, basis_ids: ids }) },
-});
+const DEEP_SYSTEM = `
+심층 해설에서는 다음도 씁니다.
+- clauses의 note: 원칙이나 주의할 점과 지금 할 일을 2~3문장으로 씁니다. 근거 목록의 설명에 없는 법 내용은 단정하지 말고 확인하라고 합니다.
+- links: 조항이나 조건이 서로 영향을 주는 점 2~3가지, 각 1~2문장.
+- questions: 임대인에게 물어볼 질문 6개.
+- terms: 특약으로 적어 볼 예시 문장 3개. 합의가 필요한 예시이며 효력을 보장하지 않습니다.`;
 
-export type Explanation = { checks: Check[]; clauses: Clause[] };
+const list = { type: "array", items: text } as const;
+const checkList = { type: "array", items: object({ title: text, body: text, basis_ids: ids }) } as const;
+const SCHEMAS = {
+  basic: object({
+    checks: checkList,
+    clauses: { type: "array", items: object({ easy: text, ask: text, basis_ids: ids }) },
+  }),
+  deep: object({
+    checks: checkList,
+    clauses: { type: "array", items: object({ easy: text, note: text, ask: text, basis_ids: ids }) },
+    links: list,
+    questions: list,
+    terms: list,
+  }),
+};
 
-function sourcesFor(fields: Fields, sample: boolean) {
-  return sample ? basicClausesFor(fields).filter((c) => c.source) : [];
+export type Depth = keyof typeof SCHEMAS;
+export type Explanation = {
+  checks: Check[];
+  clauses: Clause[];
+  links?: string[];
+  questions?: string[];
+  terms?: string[];
+};
+
+function sourcesFor(fields: Fields, sample: boolean, depth: Depth) {
+  const clauses = depth === "deep" ? clausesFor(fields) : basicClausesFor(fields);
+  return sample ? clauses.filter((c) => c.source) : [];
 }
 
-export function promptFor(fields: Fields, sample: boolean) {
+export function promptFor(fields: Fields, sample: boolean, depth: Depth = "basic") {
   return JSON.stringify({
     계약: {
       유형: fields.contract_type,
@@ -61,7 +87,7 @@ export function promptFor(fields: Fields, sample: boolean) {
       시작일: formatDate(fields.start_date!),
       만료일: formatDate(fields.end_date!),
     },
-    조항: sourcesFor(fields, sample).map((c) => ({ 주제: c.title, 문구: c.source })),
+    조항: sourcesFor(fields, sample, depth).map((c) => ({ 주제: c.title, 문구: c.source })),
     근거_목록: isHousing(fields)
       ? Object.entries(BASES).map(([id, b]) => ({ id, 내용: b.about }))
       : "주택이 아니라서 확보한 근거가 없음",
@@ -80,9 +106,14 @@ function amountsMatch(value: string, fields: Fields) {
   return found.every((amount) => allowed.has(amount));
 }
 
-export function parseExplanation(raw: unknown, fields: Fields, sample: boolean): Explanation | null {
-  const value = raw as { checks?: unknown; clauses?: unknown } | null;
-  const sources = sourcesFor(fields, sample);
+export function parseExplanation(
+  raw: unknown,
+  fields: Fields,
+  sample: boolean,
+  depth: Depth = "basic",
+): Explanation | null {
+  const value = raw as Record<string, unknown> | null;
+  const sources = sourcesFor(fields, sample, depth);
   if (!value || !Array.isArray(value.checks) || !Array.isArray(value.clauses)) return null;
   if (value.checks.length < 1 || value.checks.length > 3 || value.clauses.length !== sources.length) return null;
 
@@ -98,35 +129,53 @@ export function parseExplanation(raw: unknown, fields: Fields, sample: boolean):
   }
   const clauses: Clause[] = [];
   for (const [i, c] of (value.clauses as Record<string, unknown>[]).entries()) {
-    if (!filled(c?.easy) || !filled(c.ask)) return null;
+    if (!filled(c?.easy) || !filled(c.ask) || (depth === "deep" && !filled(c.note))) return null;
     clauses.push({
       title: sources[i].title,
       source: sources[i].source,
       easy: c.easy,
+      ...(depth === "deep" ? { note: c.note as string } : {}),
       ask: c.ask,
       basis: basis(c.basis_ids).map(plain),
     });
   }
 
-  const written = JSON.stringify([checks.map((c) => [c.title, c.body]), clauses.map((c) => [c.easy, c.ask])]);
-  return UNSAFE.test(written) || !amountsMatch(written, fields) ? null : { checks, clauses };
+  const result: Explanation = { checks, clauses };
+  if (depth === "deep") {
+    for (const name of ["links", "questions", "terms"] as const) {
+      const items = value[name];
+      if (!Array.isArray(items) || items.length > 8 || !items.every(filled)) return null;
+      if (items.length === 0 && isHousing(fields)) return null;
+      result[name] = items;
+    }
+  }
+
+  const written = JSON.stringify([
+    checks.map((c) => [c.title, c.body]),
+    clauses.map((c) => [c.easy, c.note, c.ask]),
+    result.links,
+    result.questions,
+    result.terms,
+  ]);
+  return UNSAFE.test(written) || !amountsMatch(written, fields) ? null : result;
 }
 
-export async function generate(fields: Fields, sample: boolean): Promise<Explanation | null> {
-  const client = new Anthropic({ timeout: 45_000, maxRetries: 1 });
+export async function generate(fields: Fields, sample: boolean, depth: Depth): Promise<Explanation | null> {
+  // 심층은 오래 걸려 다시 시도하지 않고 함수 제한 시간 안에서 한 번 기다린다.
+  const client = new Anthropic(depth === "deep" ? { timeout: 85_000, maxRetries: 0 } : { timeout: 45_000, maxRetries: 1 });
   const response = await client.beta.messages.create({
     model: MODEL,
-    max_tokens: 8000,
+    max_tokens: depth === "deep" ? 16000 : 8000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    system: SYSTEM,
-    output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-    messages: [{ role: "user", content: promptFor(fields, sample) }],
+    system: depth === "deep" ? SYSTEM + DEEP_SYSTEM : SYSTEM,
+    output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMAS[depth] } },
+    messages: [{ role: "user", content: promptFor(fields, sample, depth) }],
   });
   if (response.stop_reason !== "end_turn") return null;
   const block = response.content.find((b) => b.type === "text");
   try {
-    return block && block.type === "text" ? parseExplanation(JSON.parse(block.text), fields, sample) : null;
+    return block && block.type === "text" ? parseExplanation(JSON.parse(block.text), fields, sample, depth) : null;
   } catch {
     return null;
   }

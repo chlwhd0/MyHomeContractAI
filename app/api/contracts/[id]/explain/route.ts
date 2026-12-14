@@ -16,7 +16,8 @@ export async function POST(request: Request, context: RouteContext) {
   if (!process.env.ANTHROPIC_API_KEY) return json({ error: "AI가 설정되지 않았어요." }, 503);
 
   const sample = record.sampleId !== null;
-  const key = JSON.stringify([fields, sample]);
+  const depth = new URL(request.url).searchParams.get("depth") === "deep" ? "deep" : "basic";
+  const key = JSON.stringify([fields, sample, depth]);
   const cached = done.get(key);
   if (cached) return json(cached);
 
@@ -24,7 +25,7 @@ export async function POST(request: Request, context: RouteContext) {
   const result = await singleFlight(`explain:${key}`, async () => {
     if (!allow(client)) return "limited" as const;
     try {
-      return await generate(fields, sample);
+      return await generate(fields, sample, depth);
     } catch (error) {
       // 계약 내용은 기록하지 않고 오류 종류만 남긴다.
       const e = error as { status?: number; name?: string };
