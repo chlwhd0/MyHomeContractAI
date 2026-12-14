@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { missingFields } from "../../../../../lib/fields";
-import { json, notFound, recordFor, type RouteContext } from "../../../../../lib/server/http";
+import { json, notFound, recordFor, stateCookie, type RouteContext } from "../../../../../lib/server/http";
 import { RETENTION_MS, singleFlight } from "../../../../../lib/server/store";
 
 /** 해설 생성은 다음 범위(Sprint 2)다. 확인한 값을 받았다는 가짜 응답만 돌려준다. */
@@ -22,5 +22,5 @@ export async function POST(request: Request, context: RouteContext) {
     record.expiresAt = Date.now() + RETENTION_MS;
     return record.analysis.requestId;
   });
-  return json({ accepted: true, stub: true, requestId, fields }, 202);
+  return json({ accepted: true, stub: true, requestId, fields }, 202, [stateCookie(request, record)]);
 }

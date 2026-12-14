@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { checkFiles } from "../../../../lib/limits";
 import { SAMPLES } from "../../../../lib/samples";
 import { uploadLimits } from "../../../../lib/server/config";
-import { json, sessionId } from "../../../../lib/server/http";
-import { createRecord, rememberedUpload, rememberUpload, singleFlight } from "../../../../lib/server/store";
+import { cookie, json, sessionId, stateCookie } from "../../../../lib/server/http";
+import { createRecord, findRecord, rememberedUpload, rememberUpload, singleFlight } from "../../../../lib/server/store";
 
 /** 이름표(type)가 아니라 파일 앞부분으로 형식을 확인한다. */
 function detectType(data: Buffer): string {
@@ -29,10 +29,7 @@ export async function POST(request: Request) {
 
   const existing = sessionId(request);
   const sid = existing ?? randomUUID();
-  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
-  const cookie: Record<string, string> = existing
-    ? {}
-    : { "Set-Cookie": `sid=${sid}; Path=/; HttpOnly; SameSite=Strict${secure}` };
+  const cookies = existing ? [] : [cookie(request, "sid", sid, "/")];
 
   const sample = form.get("sample");
   const sampleId = typeof sample === "string" ? sample : null;
@@ -68,5 +65,8 @@ export async function POST(request: Request) {
     });
     rememberUpload(requestKey, record.id);
     return { status: 201, body: { id: record.id } };
-  }).then(({ status, body }) => json(body, status, cookie));
+  }).then(({ status, body }) => {
+    const record = "id" in body && typeof body.id === "string" ? findRecord(body.id, sid) : null;
+    return json(body, status, record ? [...cookies, stateCookie(request, record)] : cookies);
+  });
 }

@@ -1,6 +1,6 @@
 import { applyPatch } from "../../../../../lib/fields";
 import { publicState } from "../../../../../lib/server/extraction";
-import { json, notFound, recordFor, type RouteContext } from "../../../../../lib/server/http";
+import { json, notFound, recordFor, stateCookie, type RouteContext } from "../../../../../lib/server/http";
 
 export async function PATCH(request: Request, context: RouteContext) {
   const record = await recordFor(request, context);
@@ -16,5 +16,5 @@ export async function PATCH(request: Request, context: RouteContext) {
     record.status = "failed";
     record.reason = "network";
   }
-  return json(publicState(record));
+  return json(publicState(record), 200, [stateCookie(request, record)]);
 }

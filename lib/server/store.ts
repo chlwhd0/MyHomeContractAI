@@ -84,6 +84,21 @@ export function createRecord(input: {
   return record;
 }
 
+/** 브라우저가 돌려준 상태. 파일은 담지 않는다. */
+export type Snapshot = Omit<ContractRecord, "files">;
+
+/** 이 서버가 모르는 접수면 되살리고, 알면 더 새것인 브라우저 쪽 상태를 따른다. */
+export function restoreRecord(snapshot: Snapshot): ContractRecord {
+  const known = state.records.get(snapshot.id);
+  if (known) {
+    if (known.status === "reading") return known;
+    return Object.assign(known, snapshot);
+  }
+  const record: ContractRecord = { ...snapshot, files: [] };
+  state.records.set(record.id, record);
+  return record;
+}
+
 /** 만든 브라우저 세션만 찾을 수 있다. */
 export function findRecord(id: string, sessionId: string | null): ContractRecord | null {
   purgeExpired();
