@@ -88,3 +88,5 @@ article.card p { margin-top: 6px; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
 .toast { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; white-space: nowrap; z-index: 30; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.card.changed { border: 2px solid #8A5200; }
+.badge.changed { display: inline-block; margin-top: 6px; color: #8A5200; border-color: #8A5200; }

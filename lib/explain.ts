@@ -8,7 +8,7 @@ export type Basis = { label: string; url: string };
 export type Check = { title: string; body: string; basis: Basis[] };
 export type Clause = { title: string; source?: string; easy: string; note?: string; ask?: string; basis: Basis[] };
 
-const CHECKED = "2026.12.13 원문 확인";
+export const CHECKED = "2026.12.13 원문 확인";
 const law = (name: string, articles: string): Basis => ({
   label: `${name} ${articles} (${CHECKED})`,
   url: `https://www.law.go.kr/법령/${name.replaceAll(" ", "")}`,

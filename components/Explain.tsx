@@ -1,4 +1,4 @@
-import { checksFor, rentTotal, type Basis, type Check, type Clause } from "../lib/explain";
+import { rentTotal, type Basis, type Check, type Clause } from "../lib/explain";
 import { formatDate, formatDeposit, type Fields } from "../lib/fields";
 
 export function BasisLinks({ items }: { items: Basis[] }) {
@@ -43,8 +43,12 @@ export function Summary({ fields }: { fields: Fields }) {
   );
 }
 
-export function Checks({ fields, items }: { fields: Fields; items?: Check[] }) {
-  const checks = items ?? checksFor(fields);
+type Changed = Record<string, string>;
+
+const ChangedBadge = ({ date }: { date?: string }) =>
+  date ? <span className="badge changed">근거 변경 {date}</span> : null;
+
+export function Checks({ items: checks, changed }: { items: Check[]; changed?: Changed }) {
   return (
     <>
       <h2>먼저 확인할 것 {checks.length}가지</h2>
@@ -53,6 +57,7 @@ export function Checks({ fields, items }: { fields: Fields; items?: Check[] }) {
           <strong>
             {i + 1}. {check.title}
           </strong>
+          <ChangedBadge date={changed?.[check.title]} />
           <p>{check.body}</p>
           <BasisLinks items={check.basis} />
         </article>
@@ -61,10 +66,11 @@ export function Checks({ fields, items }: { fields: Fields; items?: Check[] }) {
   );
 }
 
-export function ClauseCard({ clause, detailed }: { clause: Clause; detailed?: boolean }) {
+export function ClauseCard({ clause, detailed, changed }: { clause: Clause; detailed?: boolean; changed?: Changed }) {
   return (
     <article className="card">
       <strong>{clause.title}</strong>
+      <ChangedBadge date={changed?.[clause.title]} />
       {clause.source && <p className="sub">계약서: “{clause.source}” (예시 문구)</p>}
       <p>{clause.easy}</p>
       {detailed && clause.note && <p className="sub">알아둘 점: {clause.note}</p>}

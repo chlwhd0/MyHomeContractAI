@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { basicClausesFor, clausesFor, isHousing, type Basis, type Check, type Clause } from "../explain";
+import { basicClausesFor, CHECKED, clausesFor, isHousing, type Basis, type Check, type Clause } from "../explain";
 import { formatDate, formatDeposit, type Fields } from "../fields";
 
 /**
@@ -9,7 +9,7 @@ import { formatDate, formatDeposit, type Fields } from "../fields";
 const MODEL = "claude-sonnet-5-5";
 
 const law = (name: string, articles: string): Basis => ({
-  label: `${name} ${articles}`,
+  label: `${name} ${articles} (${CHECKED})`,
   url: `https://www.law.go.kr/법령/${name.replaceAll(" ", "")}`,
 });
 export const BASES: Record<string, Basis & { about: string }> = {

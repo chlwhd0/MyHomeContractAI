@@ -2,11 +2,12 @@
 
 import { useSyncExternalStore } from "react";
 import type { Fields } from "./fields";
+import type { Snapshots } from "./snapshot";
 
 /**
  * 모의 로그인·저장·이용권. 실제 인증·서버 저장·결제 방식은 미확정이라 이 브라우저에만 둔다.
  */
-export type Saved = { id: string; fields: Fields; sample: boolean; date: string; example?: boolean };
+export type Saved = { id: string; fields: Fields; sample: boolean; date: string; example?: boolean; snapshots?: Snapshots };
 export type AppState = {
   loggedIn: boolean;
   saved: Saved[];
@@ -69,6 +70,13 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useApp = () => useSyncExternalStore(subscribe, read, () => INITIAL);
+
+/** 저장한 기록에 해설 원본을 남긴다. 이미 있는 원본은 덮어쓰지 않는다. */
+export function keep(id: string, snapshots: Snapshots) {
+  update((s) => ({
+    saved: s.saved.map((r) => (r.id === id ? { ...r, snapshots: { ...snapshots, ...r.snapshots } } : r)),
+  }));
+}
 
 export const today = () => {
   const d = new Date();

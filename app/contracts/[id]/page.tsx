@@ -6,6 +6,7 @@ import { request } from "../../../components/api";
 import { Modal } from "../../../components/Modal";
 import { Shell } from "../../../components/Shell";
 import { EXAMPLE, update, useApp } from "../../../lib/app-state";
+import { changesFor } from "../../../lib/basis-updates";
 import { formatDate, formatDeposit, formatRent } from "../../../lib/fields";
 
 export default function ContractDetail() {
@@ -15,6 +16,8 @@ export default function ContractDetail() {
   const [confirm, setConfirm] = useState(false);
   const record = app.loggedIn ? (id === EXAMPLE.id ? EXAMPLE : app.saved.find((s) => s.id === id)) : undefined;
   const list = () => router.push("/contracts");
+  const snapshot = record?.snapshots?.[app.paid.includes(id) ? "deep" : "basic"];
+  const changes = snapshot ? changesFor(snapshot).length : 0;
 
   const remove = async () => {
     await request(`/api/contracts/${id}`, { method: "DELETE" }).catch(() => {});
@@ -44,6 +47,7 @@ export default function ContractDetail() {
             ))}
           </dl>
           <p className="note">이 기록은 본인만 볼 수 있어요.</p>
+          {changes > 0 && <p className="note warn">저장한 뒤 근거가 {changes}건 바뀌었어요. 해설에서 확인하세요.</p>}
           <button className="btn primary" onClick={() => router.push(`/analyze/${id}/${app.paid.includes(id) ? "deep" : "result"}`)}>
             {app.paid.includes(id) ? "심층 해설 다시 보기" : "해설 다시 보기"}
           </button>

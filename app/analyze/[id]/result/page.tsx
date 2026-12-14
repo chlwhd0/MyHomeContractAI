@@ -8,8 +8,9 @@ import { LoginModal, Modal } from "../../../../components/Modal";
 import { Shell } from "../../../../components/Shell";
 import { useAiExplanation } from "../../../../components/useAiExplanation";
 import { useContract } from "../../../../components/useContract";
-import { today, update, useApp } from "../../../../lib/app-state";
-import { basicClausesFor } from "../../../../lib/explain";
+import { useChanges } from "../../../../components/Changes";
+import { keep, today, update, useApp } from "../../../../lib/app-state";
+import { basicView } from "../../../../lib/snapshot";
 
 export default function Result() {
   const { id } = useParams<{ id: string }>();
@@ -20,26 +21,31 @@ export default function Result() {
   const [leaving, setLeaving] = useState<null | (() => void)>(null);
   // 결제해서 저장한 계약은 심층 해설로만 보여 준다.
   const deepOnly = Boolean(saved) && app.paid.includes(id);
-  const ai = useAiExplanation(id, deepOnly ? undefined : contract?.fields);
+  // 저장한 해설이 있으면 AI를 다시 부르지 않는다.
+  const frozen = saved?.snapshots?.basic;
+  const ai = useAiExplanation(id, deepOnly || frozen ? undefined : contract?.fields);
+  const { notice, changed } = useChanges(frozen);
+  useEffect(() => {
+    if (!saved || saved.example || frozen || ai.status !== "ai" || !contract) return;
+    keep(id, { basic: basicView(saved.fields, saved.sample, ai.data, today()) });
+  }, [saved, frozen, ai, contract, id]);
   useEffect(() => {
     if (deepOnly) router.replace(`/analyze/${id}/deep`);
   }, [deepOnly, id, router]);
 
   if (!contract || deepOnly) return fallback;
-  const { fields, sample } = contract;
+  const { sample } = contract;
+  const fields = frozen && saved ? saved.fields : contract.fields;
+  const loading = !frozen && ai.status === "loading";
+  const view = frozen ?? basicView(fields, sample, ai.status === "ai" ? ai.data : null, today());
 
   const needLogin = (then: () => void) => (app.loggedIn ? then() : setLogin(() => then));
   const save = () =>
     needLogin(() => {
-      update((s) => ({ saved: [{ id, fields, sample, date: today() }, ...s.saved.filter((x) => x.id !== id)] }));
+      update((s) => ({ saved: [{ id, fields, sample, date: today(), snapshots: { basic: view } }, ...s.saved.filter((x) => x.id !== id)] }));
       router.push(`/analyze/${id}/saved`);
     });
   const guard = saved ? undefined : (go: () => void) => setLeaving(() => go);
-  const generated = ai.status === "ai" ? ai.data : null;
-  // AI가 쓴 조항 해설 뒤에, 값으로 계산하는 갱신 시기 안내를 붙인다.
-  const template = sample ? basicClausesFor(fields) : [];
-  const clauses = generated ? [...generated.clauses, ...template.filter((c) => !c.source)] : template;
-
   return (
     <Shell
       tab="analyze"
@@ -56,16 +62,17 @@ export default function Result() {
               내 계약서로
             </button>
           ) : (
-            <button className="btn primary" onClick={save}>
+            <button className="btn primary" disabled={loading} onClick={save}>
               저장하기
             </button>
           )}
         </>
       }
     >
-      <Intro kind="무료 기본 분석" ai={ai.status === "ai"} />
+      <Intro kind="무료 기본 분석" ai={view.ai} />
+      {notice}
       <Summary fields={fields} />
-      {ai.status === "loading" ? (
+      {loading ? (
         <>
           <p className="note" role="status">
             AI가 해설을 만들고 있어요. 30초쯤 걸릴 수 있어요.
@@ -76,15 +83,15 @@ export default function Result() {
         </>
       ) : (
         <>
-          {ai.status === "fallback" && (
+          {!frozen && ai.status === "fallback" && (
             <p className="note warn" role="status">
               AI 해설을 불러오지 못해 예시 해설을 보여드려요.
             </p>
           )}
-          <Checks fields={fields} items={generated?.checks} />
+          <Checks items={view.checks} changed={changed} />
           <h2>조항별 쉬운 해설</h2>
-          {clauses.length ? (
-            clauses.map((c) => <ClauseCard key={c.title} clause={c} />)
+          {view.clauses.length ? (
+            view.clauses.map((c) => <ClauseCard key={c.title} clause={c} changed={changed} />)
           ) : (
             <p className="note">이 계약의 조항을 읽는 기능은 아직 연결되지 않았어요. 원문을 직접 확인해 주세요.</p>
           )}

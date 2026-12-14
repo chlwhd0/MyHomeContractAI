@@ -6,8 +6,10 @@ import { Checks, ClauseCard, Intro, Summary } from "../../../../components/Expla
 import { Shell } from "../../../../components/Shell";
 import { useAiExplanation } from "../../../../components/useAiExplanation";
 import { useContract } from "../../../../components/useContract";
-import { today, update, useApp } from "../../../../lib/app-state";
-import { clausesFor, isHousing, LINKS, questionsFor, SPECIAL_TERMS, STAGES } from "../../../../lib/explain";
+import { useChanges } from "../../../../components/Changes";
+import { keep, today, update, useApp } from "../../../../lib/app-state";
+import { isHousing, STAGES } from "../../../../lib/explain";
+import { basicView, deepView } from "../../../../lib/snapshot";
 
 export default function Deep() {
   const { id } = useParams<{ id: string }>();
@@ -16,7 +18,20 @@ export default function Deep() {
   const { contract, saved, fallback } = useContract(id);
   const [failed, setFailed] = useState(false);
   const allowed = app.loggedIn && app.paid.includes(id);
-  const ai = useAiExplanation(id, allowed ? contract?.fields : undefined, "deep");
+  // 저장한 해설이 있으면 AI를 다시 부르지 않는다. 심층은 기본에서 보여 준 설명을 이어 쓴다.
+  const frozen = saved?.snapshots?.deep;
+  const frozenBasic = saved?.snapshots?.basic;
+  const wanted = allowed && !frozen ? contract?.fields : undefined;
+  const ai = useAiExplanation(id, wanted, "deep");
+  const basicAi = useAiExplanation(id, frozenBasic ? undefined : wanted);
+  const loading = !frozen && (ai.status === "loading" || (!frozenBasic && basicAi.status === "loading"));
+  const { notice, changed } = useChanges(frozen);
+  useEffect(() => {
+    if (!saved || saved.example || frozen || loading || ai.status !== "ai") return;
+    const basic =
+      frozenBasic ?? basicView(saved.fields, saved.sample, basicAi.status === "ai" ? basicAi.data : null, today());
+    keep(id, { basic, deep: deepView(saved.fields, saved.sample, ai.data, basic, today()) });
+  }, [saved, frozen, frozenBasic, loading, ai, basicAi, id]);
 
   useEffect(() => {
     // 저장 상태를 읽은 뒤에 판단한다.
@@ -25,7 +40,11 @@ export default function Deep() {
   }, [allowed, id, router]);
 
   if (!contract || !allowed) return fallback;
-  const { fields, sample } = contract;
+  const { sample } = contract;
+  const fields = frozen && saved ? saved.fields : contract.fields;
+  const basicShown =
+    frozenBasic ?? basicView(fields, sample, basicAi.status === "ai" ? basicAi.data : null, today());
+  const view = frozen ?? deepView(fields, sample, ai.status === "ai" ? ai.data : null, basicShown, today());
   const basic = () => router.push(`/analyze/${id}/result`);
   // 저장한 계약은 기본 해설로 돌아가지 않고 기록으로 돌아간다.
   const record = () => router.push(`/contracts/${id}`);
@@ -50,15 +69,8 @@ export default function Deep() {
     );
   }
 
-  const generated = ai.status === "ai" ? ai.data : null;
-  // AI가 쓴 조항 해설 뒤에, 값으로 계산하는 갱신·증액 안내를 붙인다.
-  const template = sample ? clausesFor(fields) : [];
-  const clauses = generated ? [...generated.clauses, ...template.filter((c) => !c.source)] : template;
-  const links = generated?.links ?? LINKS.slice(0, fields.monthly_rent ? 3 : 2);
-  const questions = generated?.questions ?? questionsFor(fields);
-  const terms = generated?.terms ?? SPECIAL_TERMS;
   const save = () => {
-    update((s) => ({ saved: [{ id, fields, sample, date: today() }, ...s.saved.filter((x) => x.id !== id)] }));
+    update((s) => ({ saved: [{ id, fields, sample, date: today(), snapshots: { basic: basicShown, deep: view } }, ...s.saved.filter((x) => x.id !== id)] }));
     router.push(`/analyze/${id}/saved`);
   };
 
@@ -77,16 +89,17 @@ export default function Deep() {
               내 계약서로
             </button>
           ) : (
-            <button className="btn primary" onClick={save}>
+            <button className="btn primary" disabled={loading} onClick={save}>
               저장하기
             </button>
           )}
         </>
       }
     >
-      <Intro kind="심층 분석" ai={ai.status === "ai"} />
+      <Intro kind="심층 분석" ai={view.ai} />
+      {notice}
       <Summary fields={fields} />
-      {ai.status === "loading" ? (
+      {loading ? (
         <>
           <p className="note" role="status">
             AI가 심층 해설을 만들고 있어요. 1분 가까이 걸릴 수 있어요.
@@ -97,17 +110,17 @@ export default function Deep() {
         </>
       ) : (
         <>
-          {ai.status === "fallback" && (
+          {!frozen && ai.status === "fallback" && (
             <p className="note warn" role="status">
               AI 해설을 불러오지 못해 예시 해설을 보여드려요.
             </p>
           )}
-        <Checks fields={fields} items={generated?.checks} />
-        {clauses.length > 0 && (
+        <Checks items={view.checks} changed={changed} />
+        {view.clauses.length > 0 && (
           <>
-            <h2>조항별 상세 해설 {clauses.length}가지</h2>
-            {clauses.map((c) => (
-              <ClauseCard key={c.title} clause={c} detailed />
+            <h2>조항별 상세 해설 {view.clauses.length}가지</h2>
+            {view.clauses.map((c) => (
+              <ClauseCard key={c.title} clause={c} detailed changed={changed} />
             ))}
           </>
         )}
@@ -115,7 +128,7 @@ export default function Deep() {
           <>
             <h2>조항끼리 서로 영향을 줘요</h2>
             <div className="card">
-              {links.map((l) => (
+              {view.links?.map((l) => (
                 <p key={l}>• {l}</p>
               ))}
             </div>
@@ -131,13 +144,13 @@ export default function Deep() {
             ))}
             <h2>임대인께 물어볼 질문</h2>
             <ol className="card questions">
-              {questions.map((q) => (
+              {view.questions?.map((q) => (
                 <li key={q}>{q}</li>
               ))}
             </ol>
             <h2>특약으로 적어 볼 문장 (예시)</h2>
             <div className="card">
-              {terms.map((t) => (
+              {view.terms?.map((t) => (
                 <p key={t}>• “{t}”</p>
               ))}
               <p className="sub">집주인과 합의해야 넣을 수 있어요. 넣기 전에 전문가에게 확인하세요.</p>
